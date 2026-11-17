@@ -1,7 +1,8 @@
 // ============================================================
 // Question wording and response options for every survey page.
 // Variable names (the first value in each pair) become column names
-// in the data file.
+// in the data file. Wording follows the variable list (revised after
+// instructor feedback, Nov 2026).
 // ============================================================
 (function () {
   const { radio, checkboxes, number, scale, slider, textarea } = window.SDS;
@@ -23,6 +24,13 @@
     ["4", "Agree"],
     ["5", "Strongly agree"],
   ];
+  const OFTEN5 = [
+    ["1", "Never"],
+    ["2", "Rarely"],
+    ["3", "Sometimes"],
+    ["4", "Often"],
+    ["5", "Very often"],
+  ];
   const BSMAS5 = [
     ["1", "Very rarely"],
     ["2", "Rarely"],
@@ -35,6 +43,12 @@
     ["2", "Some of the time"],
     ["3", "Often"],
   ];
+  const DIFFICULT4 = [
+    ["0", "Not difficult at all"],
+    ["1", "Somewhat difficult"],
+    ["2", "Very difficult"],
+    ["3", "Extremely difficult"],
+  ];
   const YES_NO_PNA = [
     ["1", "Yes"],
     ["0", "No"],
@@ -43,7 +57,22 @@
 
   const ITEMS = {};
 
-  // ============ Part 1: Screening and background ============
+  // ============ Short drama definition (shown on the screening page) ============
+  ITEMS.dramaDefinition = () => {
+    const imgs = (C.EXAMPLE_IMAGES || [])
+      .map((src) => `<img class="example-img" src="${src}" alt="Example of a short drama screen">`)
+      .join("");
+    return `<div class="definition">
+      <p><b>Short dramas</b> (also called micro-dramas or vertical dramas) are scripted series with very short episodes, usually 1 to 3 minutes long. They are filmed for phone screens held upright. People watch them in apps such as ReelShort, DramaBox, or ShortMax, or on TikTok, YouTube, and Facebook.</p>
+      <p>Short dramas are <b>not</b> the same as regular short videos, such as cooking, comedy, or dance clips.</p>
+      ${imgs ? `<div class="example-row">${imgs}</div>` : ""}
+    </div>`;
+  };
+
+  // ============ Part 1: Screening ============
+  // Age and U.S. residence check eligibility. Short drama days decide the
+  // viewer / nonviewer group (quota). The two other media questions are
+  // asked alongside so the screening rule is not obvious.
   ITEMS.screening = () =>
     number("age", "What is your age in years?", {
       min: 0,
@@ -60,8 +89,28 @@
         ["0", "No"],
       ],
       { required: true }
+    ) +
+    `<p class="stem">The next questions are about the kinds of videos you watch.</p>` +
+    ITEMS.dramaDefinition() +
+    number("sd_days30", "In the <b>past 30 days</b>, on how many days did you watch <b>short dramas</b>?", {
+      min: 0,
+      max: 30,
+      unit: "days (0 to 30)",
+      required: true,
+      placeholder: "0 to 30",
+    }) +
+    number(
+      "sfv_days30",
+      "In the <b>past 30 days</b>, on how many days did you watch <b>short videos other than short dramas</b> (for example, on TikTok, Instagram Reels, or YouTube Shorts)?",
+      { min: 0, max: 30, unit: "days (0 to 30)", placeholder: "0 to 30" }
+    ) +
+    number(
+      "stream_days30",
+      "In the <b>past 30 days</b>, on how many days did you watch <b>TV series or movies</b> (on TV or on streaming services such as Netflix)?",
+      { min: 0, max: 30, unit: "days (0 to 30)", placeholder: "0 to 30" }
     );
 
+  // ============ Part 1: Background ============
   ITEMS.aboutYou = () =>
     radio("gender", "What is your gender?", [
       ["woman", "Woman"],
@@ -70,23 +119,27 @@
       ["other", "I use a different term:", { specify: true }],
       PNA,
     ]) +
+    radio("hispanic", "Are you of Hispanic, Latino, or Spanish origin?", [
+      ["1", "Yes"],
+      ["0", "No"],
+      PNA,
+    ]) +
     checkboxes(
       "race",
-      "What is your race or ethnicity?",
+      "What is your race?",
       [
         ["aian", "American Indian or Alaska Native"],
         ["asian", "Asian"],
         ["black", "Black or African American"],
-        ["hispanic", "Hispanic or Latino"],
         ["mena", "Middle Eastern or North African"],
-        ["nhpi", "Native Hawaiian or Pacific Islander"],
+        ["nhpi", "Native Hawaiian or Other Pacific Islander"],
         ["white", "White"],
-        ["other", "Another race or ethnicity:", { specify: true }],
+        ["other", "Another race:", { specify: true }],
         PNA,
       ],
       { exclusive: ["pna"] }
     ) +
-    radio("sexual_orientation", "Which of the following best describes how you think of yourself?", [
+    radio("sexual_orientation", "Which of the following best describes your sexual orientation?", [
       ["straight", "Straight or heterosexual"],
       ["gay_lesbian", "Gay or lesbian"],
       ["bisexual", "Bisexual"],
@@ -108,7 +161,7 @@
     ]) +
     radio(
       "income",
-      "In the past 12 months, what was your total household income before taxes? Include income from all people in your household.",
+      "What was your total household income before taxes in the past 12 months? Include income from all people in your household.",
       [
         ["1", "Less than $25,000"],
         ["2", "$25,000 to $49,999"],
@@ -120,39 +173,34 @@
         PNA,
       ]
     ) +
-    checkboxes(
-      "live_with",
-      "Who do you currently live with?",
-      [
-        ["alone", "I live alone"],
-        ["partner", "Spouse or partner"],
-        ["children", "My children"],
-        ["parents", "Parents or other relatives"],
-        ["roommates", "Roommates or friends"],
-        ["other", "Someone else:", { specify: true }],
-        PNA,
-      ],
-      { exclusive: ["alone", "pna"] }
-    );
+    // Living arrangement: three separate questions so the answers do not overlap.
+    number("hh_size", "Including yourself, how many people currently live in your household?", {
+      min: 1,
+      max: 20,
+      unit: "people (enter 1 if you live alone)",
+      placeholder: "e.g., 2",
+    }) +
+    radio("live_partner", "Do you currently live with a spouse or romantic partner?", YES_NO_PNA) +
+    number("hh_children", "How many children under age 18 currently live in your household?", {
+      min: 0,
+      max: 15,
+      unit: "children (enter 0 if none)",
+      placeholder: "e.g., 0",
+    });
 
   ITEMS.mhHistory = () =>
     radio(
       "mh_dx_ever",
-      "Has a doctor, therapist, or other health professional ever told you that you have depression, an anxiety disorder, or another mental health condition?",
+      "Has a doctor or other health professional ever told you that you have depression or an anxiety disorder?",
       [
         ["1", "Yes"],
         ["0", "No"],
         ["ns", "I am not sure"],
         PNA,
       ]
-    ) +
-    radio(
-      "mh_tx_current",
-      "Are you currently getting treatment for your mental health, such as counseling, therapy, or medication?",
-      [["1", "Yes"], ["0", "No"], PNA]
     );
 
-  // ============ Part 3: Viewing experiment mood ratings ============
+  // ============ Part 2: Viewing experiment ============
   ITEMS.mood = (prefix) =>
     `<p class="stem">Please move each slider to show how you feel <b>right now</b>. There are no right or wrong answers.</p>` +
     slider(`${prefix}_stressed`, "How <b>stressed</b> do you feel right now?", "Not at all", "Extremely") +
@@ -179,34 +227,14 @@
       ["5", "Very much"],
     ], { layout: "scale" });
 
-  // ============ Part 4: Short drama use ============
-  ITEMS.dramaDefinition = () => {
-    const imgs = (C.EXAMPLE_IMAGES || [])
-      .map((src) => `<img class="example-img" src="${src}" alt="Example of a short drama screen">`)
-      .join("");
-    return `<div class="definition">
-      <p><b>Short dramas</b> (also called micro-dramas or vertical dramas) are scripted series with very short episodes, usually 1 to 3 minutes long. They are filmed for phone screens held upright. People watch them in apps such as ReelShort, DramaBox, or ShortMax, or on TikTok, YouTube, and Facebook.</p>
-      <p>Short dramas are <b>not</b> the same as regular short videos, such as cooking, comedy, or dance clips.</p>
-      ${imgs ? `<div class="example-row">${imgs}</div>` : ""}
-    </div>`;
-  };
-
-  ITEMS.dramaDays = () =>
-    ITEMS.dramaDefinition() +
-    number("sd_days30", "In the <b>past 30 days</b>, on how many days did you watch short dramas?", {
-      min: 0,
-      max: 30,
-      unit: "days (0 to 30)",
-      placeholder: "0 to 30",
-    });
-
+  // ============ Part 3: Short drama use (viewers only) ============
   ITEMS.dramaAmount = () =>
     number(
       "sd_min_day",
-      "On a day when you watch short dramas, about how many <b>minutes</b> do you usually spend watching them?",
+      "In the <b>past 30 days</b>, on a typical day when you watched short dramas, about how many <b>minutes</b> did you spend watching?",
       { min: 0, max: 1440, unit: "minutes", placeholder: "e.g., 45" }
     ) +
-    checkboxes("sd_platform", "Where do you watch short dramas?", [
+    checkboxes("sd_platform", "In the <b>past 30 days</b>, where did you watch short dramas?", [
       ["reelshort", "ReelShort"],
       ["dramabox", "DramaBox"],
       ["shortmax", "ShortMax"],
@@ -217,73 +245,88 @@
     ]);
 
   // Adapted from the Bergen Social Media Addiction Scale (Andreassen et al., 2016).
+  // Time frame changed from "the last year" to "the past 30 days" to match the
+  // other short drama use questions.
   ITEMS.bsmas = () =>
     scale(
-      "In the <b>past 12 months</b>, how often have you...",
+      "In the <b>past 30 days</b>, how often have you...",
       [
-        ["bsmas_1", "Spent a lot of time thinking about short dramas or planning to watch them?"],
-        ["bsmas_2", "Felt an urge to watch short dramas more and more?"],
-        ["bsmas_3", "Watched short dramas in order to forget about personal problems?"],
-        ["bsmas_4", "Tried to cut down on watching short dramas without success?"],
-        ["bsmas_5", "Become restless or troubled when you could not watch short dramas?"],
-        ["bsmas_6", "Watched short dramas so much that it hurt your job, studies, or other duties?"],
+        ["bsmas_1", "spent a lot of time thinking about short dramas or planned to watch them?"],
+        ["bsmas_2", "felt an urge to watch short dramas more and more?"],
+        ["bsmas_3", "watched short dramas in order to forget about personal problems?"],
+        ["bsmas_4", "tried to cut down on watching short dramas without success?"],
+        ["bsmas_5", "become restless or troubled if you were unable to watch short dramas?"],
+        ["bsmas_6", "watched short dramas so much that it had a negative impact on your job or studies?"],
       ],
       BSMAS5
     );
 
+  // Escapism (esc_) and emotional compensation (ec_).
   ITEMS.motives = () =>
     scale(
-      "How much do you agree with each statement? <b>I watch short dramas...</b>",
+      "How much do you agree with the following statements?",
       [
-        ["esc_1", "to forget about my problems."],
-        ["esc_2", "to escape from everyday life for a while."],
-        ["esc_3", "to stop thinking about things that worry me."],
-        ["ec_1", "to feel better when I am sad or stressed."],
-        ["ec_2", "to get feelings that are missing in my own life, such as romance or excitement."],
-        ["ec_3", "to feel less lonely."],
+        ["esc_1", "I watch short dramas to forget about my problems."],
+        ["esc_2", "I watch short dramas to get away from my daily life."],
+        ["esc_3", "I watch short dramas to escape from reality."],
+        ["ec_1", "Watching short dramas helps me relieve stress."],
+        ["ec_2", "Watching short dramas makes me feel better when I am in a bad mood."],
+        ["ec_3", "Short dramas give me emotional satisfaction that I do not get in my daily life."],
       ],
       AGREE5
     );
 
-  // ============ Part 5: Social life, media use ============
-  ITEMS.social = () =>
+  // Social connectedness (conn_) and belonging (bel_) through short dramas.
+  ITEMS.dramaSocial = () =>
     scale(
-      "How much do you agree with each statement?",
+      "In the <b>past 30 days</b>, how often did you...",
       [
-        ["conn_1", "I feel close to other people."],
-        ["conn_2", "I have people I can talk to when I have a problem."],
-        ["conn_3", "I feel disconnected from the people around me."],
-        ["bel_1", "I feel that I belong to a group or community."],
-        ["bel_2", "I feel accepted by the people around me."],
-        ["bel_3", "I often feel like an outsider."],
+        ["conn_1", "talk about short dramas with family or friends?"],
+        ["conn_2", "share short dramas with other people?"],
+        ["conn_3", "comment on or discuss short dramas with other viewers online?"],
       ],
-      AGREE5
+      OFTEN5
+    ) +
+    scale(
+      "How much do you agree with the following statements?",
+      [
+        ["bel_1", "I feel part of a community of people who watch short dramas."],
+        ["bel_2", "Watching short dramas makes me feel understood."],
+        ["bel_3", "I feel a sense of belonging when I discuss short dramas with others."],
+      ],
+      AGREE5,
+      { start: 4 }
     );
 
+  // ============ Part 3: Other media use (everyone) ============
   ITEMS.media = () =>
-    `<p class="stem">Think about a <b>typical day in the past 7 days</b>.</p>` +
+    `<p class="stem">Think about a <b>typical day in the past 30 days</b>.</p>` +
     number(
       "sfv_min_day",
-      "About how many minutes per day did you spend watching <b>short videos</b> on TikTok, Instagram Reels, YouTube Shorts, or similar apps? Do <b>not</b> count short dramas.",
+      "In the past 30 days, on a typical day, about how many minutes did you spend watching <b>short videos other than short dramas</b> (for example, on TikTok, Instagram Reels, or YouTube Shorts)?",
       { min: 0, max: 1440, unit: "minutes per day", placeholder: "e.g., 60" }
     ) +
     number(
       "sm_min_day",
-      "About how many minutes per day did you spend on <b>social media for other things</b>, such as reading posts or sending messages? Do not count time spent watching videos.",
+      "In the past 30 days, on a typical day, about how many minutes did you spend on <b>social media for anything other than watching short videos</b> (for example, reading posts or sending messages on Facebook, Instagram, X, or Snapchat)?",
       { min: 0, max: 1440, unit: "minutes per day", placeholder: "e.g., 30" }
     ) +
     number(
       "screen_hr_day",
-      "About how many <b>hours</b> per day did you spend on screens for fun or relaxing (phone, computer, TV, or tablet)? Do not count work or school.",
+      "On a typical day in the past 30 days, about how many <b>hours</b> did you spend on screens for leisure (phone, tablet, computer, or TV)? Do not count work or school.",
       { min: 0, max: 24, step: 0.5, unit: "hours per day", placeholder: "e.g., 3.5" }
     ) +
-    radio("binge", "In the past 30 days, how often did you watch many episodes of a show or drama in one sitting?", [
-      ["0", "Never"],
-      ["1", "Less than once a week"],
-      ["2", "About once a week"],
-      ["3", "Several times a week"],
-      ["4", "Every day or almost every day"],
-    ]) +
+    radio(
+      "binge",
+      "In the past 30 days, how often did you watch three or more episodes of the same TV series or streaming show in one sitting?",
+      [
+        ["0", "Never"],
+        ["1", "Less than once a week"],
+        ["2", "About once a week"],
+        ["3", "Several times a week"],
+        ["4", "Every day or almost every day"],
+      ]
+    ) +
     radio("attn_1", "To show that you are reading carefully, please select <b>Rarely</b> for this question.", [
       ["1", "Never"],
       ["2", "Rarely"],
@@ -291,7 +334,7 @@
       ["4", "Often"],
     ]);
 
-  // ============ Part 6: Mental health ============
+  // ============ Part 4: Mental health ============
   ITEMS.phq9 = () =>
     scale(
       "Over the <b>last 2 weeks</b>, how often have you been bothered by any of the following problems?",
@@ -312,7 +355,7 @@
       FREQ_2WK
     );
 
-    ITEMS.gad7 = () =>
+  ITEMS.gad7 = () =>
     scale(
       "Over the <b>last 2 weeks</b>, how often have you been bothered by the following problems?",
       [
@@ -327,60 +370,56 @@
       FREQ_2WK
     );
 
+  // UCLA 3-Item Loneliness Scale. A 2-week time frame is added so that all
+  // three mental health outcomes refer to the same period.
   ITEMS.ucla3 = () =>
     scale(
-      "The next questions are about how you feel about different parts of your life. <b>How often do you...</b>",
+      "The next questions are about how you have felt about different parts of your life. <b>During the past 2 weeks, how often did you...</b>",
       [
-        ["ucla_1", "feel that you lack companionship?"],
+        ["ucla_1", "feel that you lacked companionship?"],
         ["ucla_2", "feel left out?"],
         ["ucla_3", "feel isolated from others?"],
       ],
       UCLA3
     );
 
+  // Impaired daily functioning: three separate items, asked of everyone.
   ITEMS.functioning = () =>
-    radio(
-      "func_impair",
-      "You said you had some of these problems in the last 2 weeks. How <b>difficult</b> have these problems made it for you to do your work, take care of things at home, or get along with other people?",
+    scale(
+      "Over the <b>past 30 days</b>, how difficult was it for you to...",
       [
-        ["0", "Not difficult at all"],
-        ["1", "Somewhat difficult"],
-        ["2", "Very difficult"],
-        ["3", "Extremely difficult"],
-      ]
+        ["func_work", "do your work or schoolwork?"],
+        ["func_home", "take care of things at home?"],
+        ["func_social", "get along with other people?"],
+      ],
+      DIFFICULT4
     );
 
-  // ============ Part 7: Stress and boredom ============
+  // ============ Part 5: Life stress and boredom ============
   ITEMS.stressors = () =>
     scale(
-      "In the <b>past 12 months</b>, did any of the following happen to you?",
+      "In the <b>past 6 months</b>, have you experienced any of the following?",
       [
-        ["ls_job", "I lost a job, or my income dropped a lot."],
-        ["ls_money", "I had serious money problems, such as trouble paying bills."],
-        ["ls_illness", "I had a serious illness or injury."],
-        ["ls_loss", "Someone close to me became seriously ill or died."],
-        ["ls_breakup", "I went through a breakup, separation, or divorce."],
-        ["ls_move", "I moved to a new home or a new city."],
-        ["ls_conflict", "I had serious problems with a family member, partner, or friend."],
-        ["ls_pressure", "I had very heavy pressure at work or school."],
+        ["ls_care", "Caring for a family member who needs regular help"],
+        ["ls_work", "Serious problems at work or job loss"],
+        ["ls_finance", "Serious financial difficulty"],
       ],
       YES_NO_PNA
     );
 
-    ITEMS.boredom = () =>
+  ITEMS.boredom = () =>
     scale(
-      "How much do you agree with each statement about your <b>daily life in the past month</b>?",
+      "In the <b>past 30 days</b>, how often have you...",
       [
-        ["bore_1", "I often feel bored."],
-        ["bore_2", "I often have nothing interesting to do in my free time."],
-        ["empty_1", "My life often feels empty."],
-        ["empty_2", "I often feel empty inside."],
-        ["attn_2", "To show that you are paying attention, please select <b>Disagree</b>."],
+        ["bore_1", "felt bored with your daily life?"],
+        ["bore_2", "had a lot of free time with nothing meaningful to do?"],
+        ["empty_1", "felt empty inside?"],
+        ["attn_2", "To show that you are paying attention, please select <b>Sometimes</b>."],
       ],
-      AGREE5
+      OFTEN5
     );
 
-  // ============ Part 8: Screen time record (optional) ============
+  // ============ Part 5: Screen time record (optional) ============
   ITEMS.screenChoice = (allowUpload) =>
     `<p>Your phone keeps a record of how much time you spend in each app. This record is often more accurate than memory. Sharing it is <b>optional</b>.</p>` +
     radio("st_choice", "How would you like to answer?", [

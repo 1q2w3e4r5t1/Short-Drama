@@ -2,11 +2,14 @@
 // Each session has one file per stage, e.g. sessions/<session_id>/5_final.json.
 // A later stage contains all data from earlier stages, so the download script
 // only needs the furthest stage for each session.
+// When someone finishes (stage "final"), a marker file quota/<group>/<session_id>.json
+// is also written so api/quota.js can count completed viewers and nonviewers.
 import { put } from "@vercel/blob";
 
 const STAGES = {
   consent_declined: 0,
   ineligible: 1,
+  quota_full: 1,
   opening: 2,
   video: 3,
   survey: 4,
@@ -28,7 +31,7 @@ export default async function handler(req, res) {
     return res.status(400).json({ ok: false, error: "Invalid JSON" });
   }
 
-  const { session_id, stage, data, meta } = body || {};
+  const { session_id, stage, data, meta, quota_group } = body || {};
 
   if (typeof session_id !== "string" || !/^[A-Za-z0-9_-]{6,64}$/.test(session_id)) {
     return res.status(400).json({ ok: false, error: "Invalid session_id" });
@@ -61,6 +64,16 @@ export default async function handler(req, res) {
       addRandomSuffix: false,
       allowOverwrite: true,
     });
+    // Count completed participants for the screening quota (test runs are not counted).
+    const isTest = meta && meta.debug === true;
+    if (stage === "final" && !isTest && (quota_group === "viewer" || quota_group === "nonviewer")) {
+      await put(`quota/${quota_group}/${session_id}.json`, "{}", {
+        access: process.env.BLOB_ACCESS || "private",
+        contentType: "application/json",
+        addRandomSuffix: false,
+        allowOverwrite: true,
+      });
+    }
     return res.status(200).json({ ok: true });
   } catch (err) {
     console.error("save failed", err);

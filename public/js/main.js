@@ -5,6 +5,7 @@
 //                       (debug is on automatically on localhost)
 //   ?full=1             full-length placeholder video even in debug mode
 //   ?condition=drama    force the video condition (drama or shortvideo)
+//   ?quota_test=full    pretend the screening group is full (tests the screen-out page)
 // ============================================================
 (function () {
   const { CFG, SESSION } = window.SDS;
@@ -27,8 +28,6 @@
 
   jsPsych.data.addProperties({
     session_id: SESSION.session_id,
-    prolific_pid: SESSION.prolific_pid,
-    study_id: SESSION.study_id,
     wave: SESSION.wave,
     device_type: SESSION.device_type,
     condition,
@@ -86,6 +85,7 @@
     data: { page: "save_" + stage },
   });
 
+  // End the study early (did not consent, not eligible, or group full).
   function endEarly(stage, html) {
     SDS.saveData(stage);
     jsPsych.endExperiment(`<div class="end-msg">${html}</div>`);
@@ -138,6 +138,9 @@
   );
 
   // ============ Part 1: Screening and background ============
+  // Screening: age and U.S. residence (eligibility), then short drama days in
+  // the past 30 days, which places the person in the viewer or nonviewer group.
+  let quotaGroup = "";
   timeline.push(
     page("screening", I.screening(), {
       header: header(1, "About you"),
@@ -149,10 +152,34 @@
             "ineligible",
             `<h2>Thank you</h2><p>Thank you for your interest. This study is open only to adults age 18 or older who live in the United States, so we will not ask you any more questions. You may now close this page.</p>`
           );
+          return;
         }
+        const days = num(d.response.sd_days30);
+        quotaGroup = days !== null && days > 0 ? "viewer" : "nonviewer";
+        SDS.setQuotaGroup(quotaGroup);
+        jsPsych.data.addProperties({ quota_group: quotaGroup });
       },
     })
   );
+
+  // Check whether this person's group (viewer or nonviewer) still has room.
+  timeline.push({
+    type: jsPsychCallFunction,
+    async: true,
+    func: (done) => {
+      SDS.checkQuota(quotaGroup).then((q) => {
+        if (!q.open) {
+          endEarly(
+            "quota_full",
+            `<h2>Thank you</h2><p>Thank you for your interest. We have already reached the number of participants we need for this part of the study, so we will not ask you any more questions. You may now close this page.</p>`
+          );
+        }
+        done({ quota_open: q.open, quota_count: q.count, quota_target: q.target, quota_status: q.status });
+      });
+    },
+    data: { page: "quota_check" },
+  });
+
   timeline.push(page("about_you", I.aboutYou(), { header: header(1, "About you"), progress: 0.11 }));
   timeline.push(page("household", I.household(), { header: header(1, "About you"), progress: 0.14 }));
   timeline.push(page("mh_history", I.mhHistory(), { header: header(1, "About you"), progress: 0.17 }));
@@ -193,37 +220,24 @@
   timeline.push(saveStep("video"));
 
   // ============ Part 3: Short drama and media use ============
-  timeline.push(page("sd_days", I.dramaDays(), { header: header(3, "Short dramas and media use"), progress: 0.42 }));
-
-  const isViewer = () => {
-    const d = num(resp("sd_days").sd_days30);
-    return d !== null && d > 0;
-  };
+  // Short drama questions are shown only to viewers (watched on 1 or more days in the past 30 days).
+  const isViewer = () => quotaGroup === "viewer";
   timeline.push({
     timeline: [
-      page("sd_amount", I.dramaAmount(), { header: header(3, "Short dramas and media use"), progress: 0.47 }),
-      page("bsmas", I.bsmas(), { header: header(3, "Short dramas and media use"), progress: 0.52 }),
-      page("motives", I.motives(), { header: header(3, "Short dramas and media use"), progress: 0.57 }),
+      page("sd_amount", I.dramaAmount(), { header: header(3, "Short dramas and media use"), progress: 0.42 }),
+      page("bsmas", I.bsmas(), { header: header(3, "Short dramas and media use"), progress: 0.47 }),
+      page("motives", I.motives(), { header: header(3, "Short dramas and media use"), progress: 0.52 }),
+      page("drama_social", I.dramaSocial(), { header: header(3, "Short dramas and media use"), progress: 0.57 }),
     ],
     conditional_function: isViewer,
   });
   timeline.push(page("media", I.media(), { header: header(3, "Short dramas and media use"), progress: 0.62 }));
 
   // ============ Part 4: Feelings and well-being ============
-  timeline.push(page("social", I.social(), { header: header(4, "Feelings and well-being"), progress: 0.67 }));
-  timeline.push(page("phq9", I.phq9(), { header: header(4, "Feelings and well-being"), progress: 0.72 }));
-  timeline.push(page("gad7", I.gad7(), { header: header(4, "Feelings and well-being"), progress: 0.77 }));
-  timeline.push({
-    timeline: [page("functioning", I.functioning(), { header: header(4, "Feelings and well-being") })],
-    conditional_function: () => {
-      const p = resp("phq9");
-      const g = resp("gad7");
-      const any = (o, prefix, n) =>
-        Array.from({ length: n }, (_, i) => num(o[`${prefix}_${i + 1}`])).some((v) => v !== null && v > 0);
-      return any(p, "phq", 9) || any(g, "gad", 7);
-    },
-  });
-  timeline.push(page("ucla3", I.ucla3(), { header: header(4, "Feelings and well-being"), progress: 0.82 }));
+  timeline.push(page("phq9", I.phq9(), { header: header(4, "Feelings and well-being"), progress: 0.68 }));
+  timeline.push(page("gad7", I.gad7(), { header: header(4, "Feelings and well-being"), progress: 0.74 }));
+  timeline.push(page("ucla3", I.ucla3(), { header: header(4, "Feelings and well-being"), progress: 0.78 }));
+  timeline.push(page("functioning", I.functioning(), { header: header(4, "Feelings and well-being"), progress: 0.82 }));
   timeline.push({
     timeline: [
       {
@@ -340,9 +354,6 @@
         ? `<p class="debug-note">Test mode: no server was reached, so the data were not uploaded. Use the buttons below to download them.</p>`
         : `<p class="warn">We could not confirm that your answers were saved. Please press the button below to download your answers and email the file to ${CFG.RESEARCHER_EMAIL}.</p>
            <p><button type="button" class="jspsych-btn" id="dl-json">Download my answers</button></p>`;
-      const completion = CFG.COMPLETION_URL
-        ? `<p><a class="jspsych-btn" href="${CFG.COMPLETION_URL}">Return to Prolific to finish</a></p>`
-        : "";
       const debugTools = SESSION.debug
         ? `<div class="debug-tools"><p><b>Test tools</b></p>
              <button type="button" class="jspsych-btn" id="dl-json">Download JSON</button>
@@ -360,7 +371,6 @@
         ${resourcesHTML}
         <h3>Questions?</h3>
         <p>Contact ${CFG.RESEARCHER_NAME} at ${CFG.RESEARCHER_EMAIL}. Your participant code is <b class="code">${SESSION.session_id.slice(0, 12)}</b>. Please include this code if you want your answers removed.</p>
-        ${completion}
         ${debugTools}
         <p>You may now close this page.</p>
       </div>`;

@@ -14,8 +14,7 @@
   const isLocal = ["localhost", "127.0.0.1", ""].includes(window.location.hostname);
   const debug = params.get("debug") === "1" || isLocal;
 
-  const sessionRaw = params.get("SESSION_ID") || randomId();
-  const session_id = sessionRaw.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64) || randomId();
+  const session_id = randomId();
 
   const isTouch =
     (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) ||
@@ -25,8 +24,6 @@
 
   const SESSION = {
     session_id,
-    prolific_pid: params.get("PROLIFIC_PID") || "",
-    study_id: params.get("STUDY_ID") || "",
     wave: params.get("wave") || "1",
     debug,
     device_type: isMobileUA ? "mobile" : isTouch ? "touch_desktop_or_tablet" : "desktop",
@@ -43,10 +40,32 @@
     jsPsychRef = j;
   }
 
+  // Screening group ("viewer" or "nonviewer"), sent with each save.
+  let quotaGroup = "";
+  function setQuotaGroup(g) {
+    quotaGroup = g;
+  }
+
+  // Ask the server whether a screening group still has room.
+  // Returns { open, count, target, status }. If the server cannot be reached
+  // (for example during local testing), the person is let through.
+  async function checkQuota(group) {
+    const forced = params.get("quota_test"); // ?quota_test=full to test the screen-out page
+    if (forced === "full") return { open: false, count: null, target: null, status: "forced_full" };
+    try {
+      const resp = await fetch(`${CFG.QUOTA_ENDPOINT}?group=${encodeURIComponent(group)}`, { cache: "no-store" });
+      if (!resp.ok) return { open: true, count: null, target: null, status: "error_" + resp.status };
+      const j = await resp.json();
+      return { open: !!j.open, count: j.count, target: j.target, status: "ok" };
+    } catch (e) {
+      return { open: true, count: null, target: null, status: "unreachable" };
+    }
+  }
+
   async function saveData(stage) {
     if (!jsPsychRef) return false;
     const data = jsPsychRef.data.get().values();
-    const body = JSON.stringify({ session_id: SESSION.session_id, stage, meta: SESSION, data });
+    const body = JSON.stringify({ session_id: SESSION.session_id, stage, meta: SESSION, quota_group: quotaGroup, data });
     // Keep a local backup in case the request fails.
     try {
       localStorage.setItem("sds_backup_" + SESSION.session_id, body);
@@ -181,7 +200,7 @@
           )
           .join("");
         return `<fieldset class="q scale-item" data-q="${name}" data-type="radio">
-          <legend><span class="num">${idx + 1}.</span> ${text}</legend>
+          <legend><span class="num">${idx + (opts.start || 1)}.</span> ${text}</legend>
           <div class="opts ${layout}">${opt}</div></fieldset>`;
       })
       .join("");
@@ -294,6 +313,8 @@
     CFG,
     SESSION,
     setJsPsych,
+    setQuotaGroup,
+    checkQuota,
     saveData,
     uploadScreenshot,
     esc,

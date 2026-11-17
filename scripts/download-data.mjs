@@ -1,7 +1,7 @@
 // ============================================================
 // Download all study data from Vercel Blob and build CSV files.
 // Usage (in the project folder):
-//   1) vercel env pull .env.local  
+//   1) npx vercel env pull .env.local   (gets BLOB_STORE_ID and VERCEL_OIDC_TOKEN)
 //   2) npm run download
 // Output (in ./data):
 //   raw/<session_id>.json     furthest saved stage for each session
@@ -24,9 +24,11 @@ function loadEnvFile(file) {
 loadEnvFile(".env.local");
 loadEnvFile(".env");
 
+// New Vercel Blob stores use OIDC (BLOB_STORE_ID + VERCEL_OIDC_TOKEN).
+// Older stores use BLOB_READ_WRITE_TOKEN. The SDK reads either one from the environment.
 if (!process.env.BLOB_STORE_ID && !process.env.BLOB_READ_WRITE_TOKEN) {
   console.error(
-    "No Blob credentials found. Connect the Blob store to the Development environment, then run `vercel env pull .env.local`."
+    "No Blob credentials found. Connect the Blob store to the Development environment, then run `npx vercel env pull .env.local`."
   );
   process.exit(1);
 }
@@ -98,11 +100,11 @@ function buildRow(file) {
     saved_at: file.saved_at,
     condition: first.condition ?? null,
     condition_forced: first.condition_forced ?? null,
+    quota_group: trials.map((t) => t.quota_group).find((g) => g) ?? null,
     device_type: meta.device_type,
     touch: meta.touch,
     screen_w: meta.screen_w,
     screen_h: meta.screen_h,
-    prolific_pid: meta.prolific_pid,
     wave: meta.wave,
     debug: meta.debug,
     minutes_total: trials.length ? round(trials[trials.length - 1].time_elapsed / 60000, 1) : null,
@@ -138,32 +140,35 @@ function buildRow(file) {
   const phq = total(r, seq("phq", 9));
   const gad = total(r, seq("gad", 7));
   Object.assign(row, {
-    score_phq9: phq,
-    score_gad7: gad,
-    score_ucla3: total(r, seq("ucla", 3)),
-    score_bsmas: total(r, seq("bsmas", 6)),
-    score_escapism: meanScore(r, seq("esc", 3)),
-    score_emo_comp: meanScore(r, seq("ec", 3)),
-    score_connect: meanScore(r, seq("conn", 3), ["conn_3"]),
-    score_belong: meanScore(r, seq("bel", 3), ["bel_3"]),
-    score_boredom: meanScore(r, ["bore_1", "bore_2"]),
-    score_emptiness: meanScore(r, ["empty_1", "empty_2"]),
+    score_phq9: phq, // 0-27
+    score_gad7: gad, // 0-21
+    score_ucla3: total(r, seq("ucla", 3)), // 3-9, past 2 weeks
+    score_func_impair: total(r, ["func_work", "func_home", "func_social"]), // 0-9, past 30 days
+    score_bsmas: total(r, seq("bsmas", 6)), // 6-30, viewers only
+    score_escapism: meanScore(r, seq("esc", 3)), // 1-5, viewers only
+    score_emo_comp: meanScore(r, seq("ec", 3)), // 1-5, viewers only
+    score_connect: meanScore(r, seq("conn", 3)), // 1-5, viewers only
+    score_belong: meanScore(r, seq("bel", 3)), // 1-5, viewers only
+    score_bored_empty: meanScore(r, ["bore_1", "bore_2", "empty_1"]), // 1-5, past 30 days
     stressor_count: (() => {
-      const ls = ["ls_job", "ls_money", "ls_illness", "ls_loss", "ls_breakup", "ls_move", "ls_conflict", "ls_pressure"];
+      const ls = ["ls_care", "ls_work", "ls_finance"];
       const vals = ls.map((n) => r[n]).filter((x) => x === "0" || x === "1");
-      return vals.length ? vals.filter((x) => x === "1").length : null;
-    })(),
-    attn_1_pass: r.attn_1 === undefined ? null : r.attn_1 === "2",
-    attn_2_pass: r.attn_2 === undefined ? null : r.attn_2 === "2",
+      return vals.length === ls.length ? vals.filter((x) => x === "1").length : null;
+    })(), // 0-3, past 6 months
+    lives_alone: num(r.hh_size) === null ? null : num(r.hh_size) === 1,
+    attn_1_pass: r.attn_1 === undefined ? null : r.attn_1 === "2", // "Rarely"
+    attn_2_pass: r.attn_2 === undefined ? null : r.attn_2 === "3", // "Sometimes"
   });
   ["stressed", "sad", "lonely", "relaxed"].forEach((k) => {
     const pre = num(r[`pre_${k}`]);
     const post = num(r[`post_${k}`]);
     row[`mood_change_${k}`] = pre !== null && post !== null ? post - pre : null;
   });
-  // Short drama days: nonviewers get 0 minutes per viewing day
   const days = num(r.sd_days30);
   row.sd_viewer = days === null ? null : days > 0;
+  // Quota check result (whether the group still had room)
+  const q = trials.find((t) => t.page === "quota_check");
+  if (q && q.value) row.quota_status = q.value.quota_status;
   return row;
 }
 

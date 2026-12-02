@@ -96,7 +96,6 @@
       <li>988 Suicide and Crisis Lifeline: call or text <b>988</b> (24/7), or chat at 988lifeline.org</li>
       <li>Crisis Text Line: text <b>HOME</b> to <b>741741</b></li>
       <li>SAMHSA National Helpline: <b>1-800-662-4357</b> (free, confidential referrals, 24/7)</li>
-      <li>Syracuse University students: Barnes Center at The Arch counseling, <b>315-443-8000</b> (24/7)</li>
       <li>If you are in immediate danger, call <b>911</b>.</li>
     </ul>`;
 
@@ -196,48 +195,25 @@
     });
   }
 
-  // ============ Part 2: Viewing experiment ============
-  timeline.push(
-    info(
-      "video_intro",
-      `${header(2, "Video")}<div class="instructions"><h2>Video</h2><p>Next, you will watch a video of about 3 minutes. Please turn on your sound or use headphones, and watch the whole video.</p><p>Before and after the video, we will ask how you feel right now.</p></div>`
-    )
-  );
-  timeline.push(page("mood_pre", I.mood("pre"), { header: header(2, "Video"), progress: 0.22 }));
-  timeline.push({
-    type: jsPsychVideoSegments,
-    segments: (CFG.VIDEOS && CFG.VIDEOS[condition]) || [],
-    placeholder_seconds: SHORT ? 3 : 20,
-    placeholder_label: SESSION.debug ? `Condition: ${condition}` : "",
-    prompt: header(2, "Video") + "<p>Please watch the whole video. The Continue button will turn on when the video ends.</p>",
-    fail_link_after_s: SHORT ? 2 : 20,
-    data: { page: "video" },
-    on_start: () => SDS.toTop(),
-    on_finish: () => jsPsych.setProgressBar(0.3),
-  });
-  timeline.push(page("mood_post", I.mood("post"), { header: header(2, "Video"), progress: 0.33 }));
-  timeline.push(page("manip_check", I.manipCheck(), { header: header(2, "Video"), progress: 0.36 }));
-  timeline.push(saveStep("video"));
-
-  // ============ Part 3: Short drama and media use ============
+  // ============ Part 2: Short drama and media use ============
   // Short drama questions are shown only to viewers (watched on 1 or more days in the past 30 days).
   const isViewer = () => quotaGroup === "viewer";
   timeline.push({
     timeline: [
-      page("sd_amount", I.dramaAmount(), { header: header(3, "Short dramas and media use"), progress: 0.42 }),
-      page("bsmas", I.bsmas(), { header: header(3, "Short dramas and media use"), progress: 0.47 }),
-      page("motives", I.motives(), { header: header(3, "Short dramas and media use"), progress: 0.52 }),
-      page("drama_social", I.dramaSocial(), { header: header(3, "Short dramas and media use"), progress: 0.57 }),
+      page("sd_amount", I.dramaAmount(), { header: header(2, "Short dramas and media use"), progress: 0.22 }),
+      page("bsmas", I.bsmas(), { header: header(2, "Short dramas and media use"), progress: 0.27 }),
+      page("motives", I.motives(), { header: header(2, "Short dramas and media use"), progress: 0.32 }),
+      page("drama_social", I.dramaSocial(), { header: header(2, "Short dramas and media use"), progress: 0.37 }),
     ],
     conditional_function: isViewer,
   });
-  timeline.push(page("media", I.media(), { header: header(3, "Short dramas and media use"), progress: 0.62 }));
+  timeline.push(page("media", I.media(), { header: header(2, "Short dramas and media use"), progress: 0.42 }));
 
-  // ============ Part 4: Feelings and well-being ============
-  timeline.push(page("phq9", I.phq9(), { header: header(4, "Feelings and well-being"), progress: 0.68 }));
-  timeline.push(page("gad7", I.gad7(), { header: header(4, "Feelings and well-being"), progress: 0.74 }));
-  timeline.push(page("ucla3", I.ucla3(), { header: header(4, "Feelings and well-being"), progress: 0.78 }));
-  timeline.push(page("functioning", I.functioning(), { header: header(4, "Feelings and well-being"), progress: 0.82 }));
+  // ============ Part 3: Feelings and well-being ============
+  timeline.push(page("phq9", I.phq9(), { header: header(3, "Feelings and well-being"), progress: 0.48 }));
+  timeline.push(page("gad7", I.gad7(), { header: header(3, "Feelings and well-being"), progress: 0.53 }));
+  timeline.push(page("ucla3", I.ucla3(), { header: header(3, "Feelings and well-being"), progress: 0.57 }));
+  timeline.push(page("functioning", I.functioning(), { header: header(3, "Feelings and well-being"), progress: 0.61 }));
   timeline.push({
     timeline: [
       {
@@ -254,22 +230,22 @@
     conditional_function: () => num(resp("phq9").phq_9) > 0,
   });
 
-  // ============ Part 5: Daily life and screen time ============
-  timeline.push(page("stressors", I.stressors(), { header: header(5, "Daily life and screen time"), progress: 0.87 }));
-  timeline.push(page("boredom", I.boredom(), { header: header(5, "Daily life and screen time"), progress: 0.9 }));
+  // ============ Part 4: Daily life and screen time ============
+  timeline.push(page("stressors", I.stressors(), { header: header(4, "Daily life and screen time"), progress: 0.65 }));
+  timeline.push(page("boredom", I.boredom(), { header: header(4, "Daily life and screen time"), progress: 0.69 }));
   timeline.push(saveStep("survey"));
 
   timeline.push(
     page("st_choice", () => I.screenChoice(resp("consent").consent_screenshot === "yes"), {
-      header: header(5, "Daily life and screen time"),
-      progress: 0.92,
+      header: header(4, "Daily life and screen time"),
+      progress: 0.72,
     })
   );
 
   timeline.push({
     timeline: [
       page("st_upload", I.screenUpload(navigator.userAgent), {
-        header: header(5, "Daily life and screen time"),
+        header: header(4, "Daily life and screen time"),
         on_load: (el) => {
           const input = el.querySelector("#st_file");
           const status = el.querySelector("#st_status");
@@ -304,7 +280,7 @@
   });
 
   timeline.push({
-    timeline: [page("st_type", I.screenType(), { header: header(5, "Daily life and screen time") })],
+    timeline: [page("st_type", I.screenType(), { header: header(4, "Daily life and screen time") })],
     conditional_function: () => {
       const choice = resp("st_choice").st_choice;
       if (choice === "type") return true;
@@ -313,7 +289,30 @@
     },
   });
 
-  timeline.push(page("comments", I.comments(), { header: header(5, "Daily life and screen time"), button: "Submit", progress: 0.98 }));
+  // ============ Part 5: Viewing experiment (placed last so core answers are saved first) ============
+  timeline.push(
+    info(
+      "video_intro",
+      `${header(5, "Video")}<div class="instructions"><h2>Last part: a short video</h2><p>You are almost done. Next, you will watch a video of about 3 minutes. Please turn on your sound or use headphones, and watch the whole video.</p><p>Before and after the video, we will ask how you feel right now.</p></div>`
+    )
+  );
+  timeline.push(page("mood_pre", I.mood("pre"), { header: header(5, "Video"), progress: 0.78 }));
+  timeline.push({
+    type: jsPsychVideoSegments,
+    segments: (CFG.VIDEOS && CFG.VIDEOS[condition]) || [],
+    placeholder_seconds: SHORT ? 3 : 20,
+    placeholder_label: SESSION.debug ? `Condition: ${condition}` : "",
+    prompt: header(5, "Video") + "<p>Please watch the whole video. The Continue button will turn on when the video ends.</p>",
+    fail_link_after_s: SHORT ? 2 : 20,
+    data: { page: "video" },
+    on_start: () => SDS.toTop(),
+    on_finish: () => jsPsych.setProgressBar(0.86),
+  });
+  timeline.push(page("mood_post", I.mood("post"), { header: header(5, "Video"), progress: 0.9 }));
+  timeline.push(page("manip_check", I.manipCheck(), { header: header(5, "Video"), progress: 0.94 }));
+  timeline.push(saveStep("video"));
+
+  timeline.push(page("comments", I.comments(), { header: header(5, "Final comments"), button: "Submit", progress: 0.98 }));
 
   // ============ Final save (with retries) ============
   let finalSaved = false;

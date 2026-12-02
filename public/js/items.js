@@ -259,6 +259,16 @@
         ["bsmas_6", "watched short dramas so much that it had a negative impact on your job or studies?"],
       ],
       BSMAS5
+    ) +
+    // Short drama-specific problem behaviors (not part of the BSMAS score).
+    scale(
+      "In the <b>past 30 days</b>, how often have you...",
+      [
+        ["sdp_late", "stayed up later than you planned because you kept watching short dramas?"],
+        ["sdp_pay", "spent more money than you planned to unlock short drama episodes (for example, buying coins or a subscription)?"],
+      ],
+      OFTEN5,
+      { start: 7 }
     );
 
   // Escapism (esc_) and emotional compensation (ec_).

@@ -24,14 +24,7 @@
     <p>The purpose of this study is to learn how adults watch short dramas and how this relates to mood, stress, and mental health. Short dramas are scripted series with very short episodes (about 1 to 3 minutes), usually made for phone screens. You are invited because you are an adult age 18 or older who lives in the United States. You do not need to watch short dramas to take part.</p>
 
     <h3>What will I be asked to do?</h3>
-    <p>The study takes place online and takes about ${C.ESTIMATED_MINUTES} minutes. You will be asked to:</p>
-    <ol>
-      <li>Answer a few questions about your age, where you live, and the kinds of videos you watch. We need a set number of people in different groups, so some people will be asked to stop after these first questions.</li>
-      <li>Answer some background questions, such as your gender and education.</li>
-      <li>Watch a video clip of about 3 minutes and rate your mood before and after. The computer will choose the clip at random.</li>
-      <li>Answer questions about your media use, your feelings, stressful events, and your mental health.</li>
-      <li>If you wish, share your phone's screen-time record by uploading a screenshot or by typing in the numbers. This part is optional.</li>
-    </ol>
+    <p>The study takes place online and takes about ${C.ESTIMATED_MINUTES} minutes. You will answer questions about your background, the videos you watch, your feelings, and stressful events in your life. You may also choose to share your phone's screen-time record. At the end, you will watch a short video clip and rate your mood before and after it. Because we need a set number of people in each group, some people will be asked to stop after the first few questions.</p>
 
     <h3>What are the risks?</h3>
     <p>Some questions ask about sad or worried feelings, loneliness, and stressful events. These questions may make you feel uncomfortable. The video clip may include dramatic scenes, such as arguments or romance. You may skip any question, and you may stop at any time. There is also a small risk that someone could link your answers to you. We take the steps described below to lower this risk.</p>
@@ -40,7 +33,6 @@
       <li>988 Suicide and Crisis Lifeline: call or text <b>988</b>, or chat at 988lifeline.org</li>
       <li>Crisis Text Line: text <b>HOME</b> to <b>741741</b></li>
       <li>SAMHSA National Helpline (free, confidential referrals): <b>1-800-662-4357</b></li>
-      <li>Syracuse University students: Barnes Center at The Arch counseling, <b>315-443-8000</b> (24/7)</li>
     </ul>
 
     <h3>What are the benefits?</h3>

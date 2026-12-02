@@ -11,8 +11,8 @@ const STAGES = {
   ineligible: 1,
   quota_full: 1,
   opening: 2,
-  video: 3,
-  survey: 4,
+  survey: 3,
+  video: 4,
   final: 5,
 };
 

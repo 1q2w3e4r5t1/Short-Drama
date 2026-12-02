@@ -145,6 +145,7 @@ function buildRow(file) {
     score_ucla3: total(r, seq("ucla", 3)), // 3-9, past 2 weeks
     score_func_impair: total(r, ["func_work", "func_home", "func_social"]), // 0-9, past 30 days
     score_bsmas: total(r, seq("bsmas", 6)), // 6-30, viewers only
+    score_sd_specific: total(r, ["sdp_late", "sdp_pay"]), // 2-10, viewers only
     score_escapism: meanScore(r, seq("esc", 3)), // 1-5, viewers only
     score_emo_comp: meanScore(r, seq("ec", 3)), // 1-5, viewers only
     score_connect: meanScore(r, seq("conn", 3)), // 1-5, viewers only
